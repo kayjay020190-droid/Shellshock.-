@@ -1,0 +1,42 @@
+name: Build Windows Offline Installer (.exe)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install web dependencies & build offline bundle
+        run: |
+          npm install
+          npm run build
+
+      - name: Copy built app into desktop/app-dist
+        shell: pwsh
+        run: |
+          if (Test-Path "desktop/app-dist") { Remove-Item -Recurse -Force "desktop/app-dist" }
+          Copy-Item -Recurse "dist" "desktop/app-dist"
+
+      - name: Install Electron & build NSIS .exe installer
+        working-directory: desktop
+        run: |
+          npm install
+          npx electron-builder --win nsis
+
+      - name: Upload ShellCast-Studio-Setup.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShellCast-Studio-Setup-exe
+          path: desktop/release/*.exe

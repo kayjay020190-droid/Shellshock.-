@@ -1,0 +1,365 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHex(color) {
+      return color is string
+        && color.size() == 7
+        && color.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidUnitNumber(val) {
+      return val is number && val >= 0 && val <= 1;
+    }
+
+    function hasValidParentUser(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'plan', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoUrl', 'plan', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+        && data.plan is string
+        && data.plan == 'free'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCloudAvatar(data, userId, avatarId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'subtitle', 'headShape', 'textureStyle',
+          'primaryColor', 'secondaryColor', 'accentColor', 'crownColor', 'armorColor',
+          'earStyle', 'crownStyle', 'faceGear', 'shoulderStyle',
+          'metalness', 'roughness', 'faceTintHex', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'subtitle', 'headShape', 'textureStyle',
+          'primaryColor', 'secondaryColor', 'accentColor', 'crownColor', 'armorColor',
+          'earStyle', 'crownStyle', 'faceGear', 'shoulderStyle',
+          'metalness', 'roughness', 'faceTintHex', 'linkedUploadedModelId', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string
+        && isValidId(data.id)
+        && data.id == avatarId
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.subtitle is string
+        && data.subtitle.size() <= 160
+        && data.headShape in ['peanut', 'canine', 'feline', 'warrior', 'alien', 'tactical', 'racer']
+        && data.textureStyle in ['fur', 'skin', 'bio-armor', 'carbon', 'tactical', 'metallic', 'roasted']
+        && isValidHex(data.primaryColor)
+        && isValidHex(data.secondaryColor)
+        && isValidHex(data.accentColor)
+        && isValidHex(data.crownColor)
+        && isValidHex(data.armorColor)
+        && isValidHex(data.faceTintHex)
+        && data.earStyle in ['none', 'dog-perked', 'dog-floppy', 'cat', 'human', 'horns', 'comms']
+        && data.crownStyle in ['none', 'saiyan-spikes', 'bio-gem', 'fast-helmet', 'f1-aero', 'mohawk', 'crown']
+        && data.faceGear in ['none', 'dog-snout', 'cat-snout', 'scouter', 'skull-mask', 'nvg-up', 'visor-up']
+        && data.shoulderStyle in ['none', 'fur-collar', 'bell-collar', 'saiyan-armor', 'bio-armor', 'plate-carrier', 'racing-hans']
+        && isValidUnitNumber(data.metalness)
+        && isValidUnitNumber(data.roughness)
+        && (!('linkedUploadedModelId' in data) || (data.linkedUploadedModelId is string && data.linkedUploadedModelId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSharedAvatar(data, shareId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'creatorName', 'isPublic', 'name', 'subtitle', 'description', 'priceLabel',
+          'headShape', 'textureStyle', 'primaryColor', 'secondaryColor', 'accentColor', 'crownColor', 'armorColor',
+          'earStyle', 'crownStyle', 'faceGear', 'shoulderStyle',
+          'metalness', 'roughness', 'faceTintHex', 'downloads', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'creatorName', 'isPublic', 'name', 'subtitle', 'description', 'priceLabel',
+          'headShape', 'textureStyle', 'primaryColor', 'secondaryColor', 'accentColor', 'crownColor', 'armorColor',
+          'earStyle', 'crownStyle', 'faceGear', 'shoulderStyle',
+          'metalness', 'roughness', 'faceTintHex', 'downloads', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string
+        && isValidId(data.id)
+        && data.id == shareId
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.creatorName is string
+        && data.creatorName.size() >= 1
+        && data.creatorName.size() <= 80
+        && data.isPublic is bool
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.subtitle is string
+        && data.subtitle.size() <= 160
+        && data.description is string
+        && data.description.size() <= 400
+        && data.priceLabel in ['Free', 'Pro', '$5', '$9', '$15', '$25']
+        && data.headShape in ['peanut', 'canine', 'feline', 'warrior', 'alien', 'tactical', 'racer']
+        && data.textureStyle in ['fur', 'skin', 'bio-armor', 'carbon', 'tactical', 'metallic', 'roasted']
+        && isValidHex(data.primaryColor)
+        && isValidHex(data.secondaryColor)
+        && isValidHex(data.accentColor)
+        && isValidHex(data.crownColor)
+        && isValidHex(data.armorColor)
+        && isValidHex(data.faceTintHex)
+        && data.earStyle in ['none', 'dog-perked', 'dog-floppy', 'cat', 'human', 'horns', 'comms']
+        && data.crownStyle in ['none', 'saiyan-spikes', 'bio-gem', 'fast-helmet', 'f1-aero', 'mohawk', 'crown']
+        && data.faceGear in ['none', 'dog-snout', 'cat-snout', 'scouter', 'skull-mask', 'nvg-up', 'visor-up']
+        && data.shoulderStyle in ['none', 'fur-collar', 'bell-collar', 'saiyan-armor', 'bio-armor', 'plate-carrier', 'racing-hans']
+        && isValidUnitNumber(data.metalness)
+        && isValidUnitNumber(data.roughness)
+        && data.downloads is number
+        && data.downloads >= 0
+        && data.downloads <= 10000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScenePreset(data, userId, presetId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'rigMode', 'backgroundMode',
+          'cutoutMode', 'voiceFx', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'rigMode', 'backgroundMode',
+          'cutoutMode', 'voiceFx', 'activeAvatarId', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string
+        && isValidId(data.id)
+        && data.id == presetId
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.rigMode is string
+        && data.rigMode.size() >= 1
+        && data.rigMode.size() <= 40
+        && data.backgroundMode in ['studio', 'chroma-green', 'chroma-magenta', 'transparent']
+        && data.cutoutMode in ['native', 'eyes-mouth', 'eyes-only', 'full-face']
+        && data.voiceFx in ['off', 'radio', 'peanut', 'bass']
+        && (!('activeAvatarId' in data) || (data.activeAvatarId is string && data.activeAvatarId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /sharedAvatars/{shareId} {
+      allow get: if isValidId(shareId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+
+      allow create: if isVerified()
+        && isValidId(shareId)
+        && isValidSharedAvatar(incoming(), shareId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().isPublic == true
+        && incoming().downloads == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && hasValidParentUser(request.auth.uid);
+
+      allow update: if isVerified()
+        && isValidId(shareId)
+        && isValidSharedAvatar(incoming(), shareId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'subtitle', 'description', 'priceLabel', 'isPublic', 'updatedAt']))
+          || (existing().isPublic == true
+            && incoming().downloads == existing().downloads + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['downloads', 'updatedAt']))
+        );
+
+      allow delete: if isVerified()
+        && isValidId(shareId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().plan == existing().plan
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt']);
+
+      allow delete: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId);
+
+      match /private/{docId} {
+        allow get: if isOwner(userId) && isValidId(userId) && docId == 'info';
+        allow list: if false;
+
+        allow create: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && docId == 'info'
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && hasValidParentUser(userId);
+
+        allow update: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && docId == 'info'
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])
+          && hasValidParentUser(userId);
+
+        allow delete: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && docId == 'info';
+      }
+
+      match /avatars/{avatarId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(avatarId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(avatarId)
+          && isValidCloudAvatar(incoming(), userId, avatarId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidParentUser(userId);
+
+        allow update: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(avatarId)
+          && isValidCloudAvatar(incoming(), userId, avatarId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'subtitle', 'headShape', 'textureStyle',
+            'primaryColor', 'secondaryColor', 'accentColor', 'crownColor', 'armorColor',
+            'earStyle', 'crownStyle', 'faceGear', 'shoulderStyle',
+            'metalness', 'roughness', 'faceTintHex', 'linkedUploadedModelId', 'updatedAt'
+          ])
+          && hasValidParentUser(userId);
+
+        allow delete: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(avatarId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      match /presets/{presetId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(presetId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(presetId)
+          && isValidScenePreset(incoming(), userId, presetId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidParentUser(userId);
+
+        allow update: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(presetId)
+          && isValidScenePreset(incoming(), userId, presetId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'rigMode', 'backgroundMode', 'cutoutMode', 'voiceFx', 'activeAvatarId', 'updatedAt'
+          ])
+          && hasValidParentUser(userId);
+
+        allow delete: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(presetId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

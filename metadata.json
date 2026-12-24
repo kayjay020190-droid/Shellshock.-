@@ -1,0 +1,6 @@
+{
+  "name": "ShellCast Studio",
+  "description": "Live webcam face-mapped 3D peanut and layered SVG stream avatar rig with spring physics, chroma key OBS stage, and editable SVG layers.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

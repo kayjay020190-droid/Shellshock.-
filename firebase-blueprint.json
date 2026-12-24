@@ -1,0 +1,187 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe account profile for a ShellCast Studio creator (no PII fields).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Creator display name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional avatar photo URL.",
+          "maxLength": 500
+        },
+        "plan": {
+          "type": "string",
+          "description": "Account tier managed server-side; clients can only initialize as free.",
+          "enum": ["free"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "plan", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document storing the creator email address.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the parent user document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "CloudAvatar": {
+      "title": "CloudAvatar",
+      "description": "Saved AI-generated 3D avatar specification stored in the creator cloud library.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "subtitle": { "type": "string", "maxLength": 160 },
+        "headShape": { "type": "string", "enum": ["peanut", "canine", "feline", "warrior", "alien", "tactical", "racer"] },
+        "textureStyle": { "type": "string", "enum": ["fur", "skin", "bio-armor", "carbon", "tactical", "metallic", "roasted"] },
+        "primaryColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "secondaryColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "accentColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "crownColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "armorColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "earStyle": { "type": "string", "enum": ["none", "dog-perked", "dog-floppy", "cat", "human", "horns", "comms"] },
+        "crownStyle": { "type": "string", "enum": ["none", "saiyan-spikes", "bio-gem", "fast-helmet", "f1-aero", "mohawk", "crown"] },
+        "faceGear": { "type": "string", "enum": ["none", "dog-snout", "cat-snout", "scouter", "skull-mask", "nvg-up", "visor-up"] },
+        "shoulderStyle": { "type": "string", "enum": ["none", "fur-collar", "bell-collar", "saiyan-armor", "bio-armor", "plate-carrier", "racing-hans"] },
+        "metalness": { "type": "number" },
+        "roughness": { "type": "number" },
+        "faceTintHex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "linkedUploadedModelId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "ownerId", "name", "subtitle", "headShape", "textureStyle",
+        "primaryColor", "secondaryColor", "accentColor", "crownColor", "armorColor",
+        "earStyle", "crownStyle", "faceGear", "shoulderStyle",
+        "metalness", "roughness", "faceTintHex", "createdAt", "updatedAt"
+      ]
+    },
+    "ScenePreset": {
+      "title": "ScenePreset",
+      "description": "Saved studio stage preset synced to the creator account.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "rigMode": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "backgroundMode": { "type": "string", "enum": ["studio", "chroma-green", "chroma-magenta", "transparent"] },
+        "cutoutMode": { "type": "string", "enum": ["native", "eyes-mouth", "eyes-only", "full-face"] },
+        "voiceFx": { "type": "string", "enum": ["off", "radio", "peanut", "bass"] },
+        "activeAvatarId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "ownerId", "name", "rigMode", "backgroundMode",
+        "cutoutMode", "voiceFx", "createdAt", "updatedAt"
+      ]
+    },
+    "SharedAvatar": {
+      "title": "SharedAvatar",
+      "description": "Publicly shareable AI 3D avatar listing in the ShellCast marketplace gallery (zero PII).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "creatorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "isPublic": { "type": "boolean" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "subtitle": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 400 },
+        "priceLabel": { "type": "string", "enum": ["Free", "Pro", "$5", "$9", "$15", "$25"] },
+        "headShape": { "type": "string", "enum": ["peanut", "canine", "feline", "warrior", "alien", "tactical", "racer"] },
+        "textureStyle": { "type": "string", "enum": ["fur", "skin", "bio-armor", "carbon", "tactical", "metallic", "roasted"] },
+        "primaryColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "secondaryColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "accentColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "crownColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "armorColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "earStyle": { "type": "string", "enum": ["none", "dog-perked", "dog-floppy", "cat", "human", "horns", "comms"] },
+        "crownStyle": { "type": "string", "enum": ["none", "saiyan-spikes", "bio-gem", "fast-helmet", "f1-aero", "mohawk", "crown"] },
+        "faceGear": { "type": "string", "enum": ["none", "dog-snout", "cat-snout", "scouter", "skull-mask", "nvg-up", "visor-up"] },
+        "shoulderStyle": { "type": "string", "enum": ["none", "fur-collar", "bell-collar", "saiyan-armor", "bio-armor", "plate-carrier", "racing-hans"] },
+        "metalness": { "type": "number" },
+        "roughness": { "type": "number" },
+        "faceTintHex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "maxLength": 7 },
+        "downloads": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "ownerId", "creatorName", "isPublic", "name", "subtitle", "description", "priceLabel",
+        "headShape", "textureStyle", "primaryColor", "secondaryColor", "accentColor", "crownColor", "armorColor",
+        "earStyle", "crownStyle", "faceGear", "shoulderStyle", "metalness", "roughness", "faceTintHex",
+        "downloads", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Creator profile documents keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Owner-only PII storage (email) split from profile metadata."
+    },
+    "/users/{userId}/avatars/{avatarId}": {
+      "schema": { "$ref": "#/entities/CloudAvatar" },
+      "description": "Cloud-saved AI 3D avatar specifications owned by the creator."
+    },
+    "/users/{userId}/presets/{presetId}": {
+      "schema": { "$ref": "#/entities/ScenePreset" },
+      "description": "Cloud-saved stage/rig/voice presets owned by the creator."
+    },
+    "/sharedAvatars/{shareId}": {
+      "schema": { "$ref": "#/entities/SharedAvatar" },
+      "description": "Publicly browsable shared AI avatar specs and preview links with zero PII."
+    }
+  }
+}
